@@ -1,48 +1,71 @@
 from datetime import datetime, timedelta
 
-def analysoi_hinnat(fng_data):
+def analysoi_hinnat(api_data):
   """
-  Analysoi Fingridistä saadun hintadatan ja tekee siitä tiivistelmän.
-  Muuttaa UTC-ajan Suomen aikaan (UTC+3) ja hinnan muotoon snt/kWh.
+  Analysoi pörssisähködatasta päivän keskihinnan sekä etsii ääripäät.
+  Korjaa UTC-ajan oikeaksi Suomen kesäajaksi (UTC+3).
   """
-  if not fng_data:
-    return "Ei hintadataa saatavilla tälle päivälle."
+  if not api_data:
+    return "Ei analyysidataa saatavilla."
 
   analyysi = []
+  tuntirivit = []
   yhteishinta = 0
 
-  for tunti in fng_data:
-    # 1. HINNAN MUUTOS: €/MWh -> snt/kWh (jaetaan hinta 10:llä)
-    hinta_mwh = tunti.get("value", 0)
-    hinta_kwh = round(hinta_mwh / 10, 2)
+  # Haetaan kuluva päivä Suomen muodossa (esim. "01.06.2026")
+  tanaan_str = datetime.now().strftime("%d.%m.%Y")
 
-    # 2. AIKAVYÖHYKKEEN MUUTOS: UTC -> Suomen aika (UTC+3)
-    iso_aika_str = tunti.get("startTime").replace("Z", "")
-    utc_aika = datetime.fromisoformat(iso_aika_str)
-    suomen_aika = utc_aika + timedelta(hours=3)
-    kello_str = suomen_aika.strftime("%H:%M")
+  for tunti in api_data:
+    aikaleima = tunti.get("startDate")
+    if not aikaleima:
+      continue
 
-    analyysi.append({
-      "Aika": kello_str,
-      "Hinta": hinta_kwh
-    })
-    yhteishinta += hinta_kwh
+    # Muutetaan API:n UTC-aikaleima Pythonin datetime-olioksi
+    # "2026-06-01T15:00:00.000Z" -> poistetaan Z
+    dt_utc = datetime.fromisoformat(aikaleima.replace("Z", ""))
 
-  # Järjestetään hinnat halvimmasta kalleimpaan
-  jarjestetty = sorted(analyysi, key=lambda x: x["Hinta"])
+    # KORJAUS: Siirretään kelloa 3 tuntia eteenpäin Suomen kesäaikaan
+    dt_suomi = dt_utc + timedelta(hours=3)
 
+    paiva_suomessa = dt_suomi.strftime("%d.%m.%Y")
+    kello_suomessa = dt_suomi.strftime("%H:%M")
+
+    # Suodatetaan: Otetaan VAIN tämän päivän tunnit Suomen ajassa
+    if paiva_suomessa == tanaan_str:
+      hinta_kwh = tunti.get("price", 0)
+
+      analyysi.append({
+        "Aika": kello_suomessa,
+        "Hinta": hinta_kwh
+      })
+      yhteishinta += hinta_kwh
+
+  if not analyysi:
+    return f"Ei analysoitavia tietoja tälle päivälle ({tanaan_str})."
+
+  # Järjestetään tunnit kronologisesti (00:00 -> 23:00)
+  aikajarjestys = sorted(analyysi, key=lambda x: x["Aika"])
+
+  # Rakennetaan tuntirivit
+  for t in aikajarjestys:
+    tuntirivit.append(f"  [{tanaan_str}] Klo {t['Aika']}: {t['Hinta']:.2f} snt/kWh")
+
+  koko_paivan_hinnat_str = "\n".join(tuntirivit)
+
+  # Etsitään halvin ja kallein
+  hintajarjestys = sorted(analyysi, key=lambda x: x["Hinta"])
   keskihinta = round(yhteishinta / len(analyysi), 2)
-  halvin_tunti = jarjestetty[0]
-  kallein_tunti = jarjestetty[-1]
+  halvin_tunti = hintajarjestys[0]
+  kallein_tunti = hintajarjestys[-1]
 
-  # Etsitään 3 halvinta aikaa pyykinpesuun
-  parhaat_ajat = [t["Aika"] for t in jarjestetty[:3]]
+  parhaat_ajat = [t["Aika"] for t in hintajarjestys[:3]]
   parhaat_ajat_str = ", ".join(parhaat_ajat)
 
-  # Luodaan tekstimuotoinen tiivistelmä sähköpostia varten
   raportti = (
-    f"--- Päivän sähkökatsaus (Suomen aikaa) ---\n"
-    f"Päivän keskihinta: {keskihinta} snt/kWh\n\n"
+    f"📊 KAIKKI TUNTIHINNAT SUOMEN AIKANA:\n"
+    f"{koko_paivan_hinnat_str}\n\n"
+    f"-----------------------------------------\n"
+    f"Päivän keskihinta (sis. ALV): {keskihinta} snt/kWh\n\n"
     f"🟢 Halvinta on klo {halvin_tunti['Aika']} ({halvin_tunti['Hinta']} snt/kWh)\n"
     f"🔴 Kalleinta on klo {kallein_tunti['Aika']} ({kallein_tunti['Hinta']} snt/kWh)\n\n"
     f"🧺 Pyykinpesuvinkki:\n"

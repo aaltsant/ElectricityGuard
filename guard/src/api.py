@@ -1,45 +1,24 @@
-import os
 import requests
-from datetime import datetime
 
 def hae_sahkon_hinnat():
   """
-  Hakee sähkön pörssihinnat Fingridin rajapinnasta kuluvalle päivälle.
+  Hakee pörssisähkön hinnat avoimesta suomalaisesta API-rajapinnasta.
+  Palauttaa hinnat snt/kWh yksikössä sisältäen ALV:n (25.5%).
   """
-  # Haetaan API-avain .env-tiedostosta
-  api_key = os.getenv("FINGRID_API_KEY")
-
-  if not api_key:
-    raise ValueError("Virhe: FINGRID_API_KEY puuttuu .env-tiedostosta!")
-
-  # Fingridin spot-hinnan dataset ID on 244
-  dataset_id = 244
-  url = f"https://data.fingrid.fi/api/datasets/{dataset_id}/data"
-
-  # Määritetään aikaväli: tämä päivä klo 00:00 -> klo 23:59
-  tanaan = datetime.now().strftime("%Y-%m-%d")
-  alku_aika = f"{tanaan}T00:00:00Z"
-  loppu_aika = f"{tanaan}T23:59:59Z"
-
-  headers = {
-    "x-api-key": api_key,
-    "Accept": "application/json"
-  }
-
-  params = {
-    "startTime": alku_aika,
-    "endTime": loppu_aika,
-    "pageSize": 100
-    }
-
+  # Tämä on virallinen ja avoin pörssisähkön hinta-API
+  url = "https://api.porssisahko.net/v1/latest-prices.json"
+  
   try:
-    response = requests.get(url, headers=headers, params=params)
-    response.raise_for_status()
+    vastaus = requests.get(url, timeout=10)
 
-    # Fingrid palauttaa datan 'data'-listassa
-    hintoja = response.json().get("data", [])
-    return hintoja
+    if vastaus.status_code == 200:
+      data = vastaus.json()
+      # API palauttaa objektin, jonka sisällä on "prices"-lista
+      return data.get("prices", [])
+    else:
+      print(f"Virhe rajapinnassa: Status {vastaus.status_code}")
+      return None
 
-  except requests.exceptions.RequestException as e:
-    print(f"Virhe haettaessa dataa Fingridistä: {e}")
-    return []
+  except Exception as e:
+    print(f"Yhteysvirhe rajapintaan: {e}")
+    return None

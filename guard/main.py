@@ -1,13 +1,10 @@
 import os
 from src.api import hae_sahkon_hinnat
 from src.analyzer import analysoi_hinnat
-from dotenv import load_dotenv
 
 def main():
-  # Ladataan .env-tiedoston sisältö
-  load_dotenv()
 
-  print("1. Haetaan hintoja Fingridistä...")
+  print("1. Haetaan hintoja...")
   raaka_data = hae_sahkon_hinnat()
 
   if raaka_data:
