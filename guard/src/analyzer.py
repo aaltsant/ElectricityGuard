@@ -62,14 +62,18 @@ def analysoi_hinnat(api_data):
   parhaat_ajat_str = ", ".join(parhaat_ajat)
 
   raportti = (
-    f"📊 KAIKKI TUNTIHINNAT SUOMEN AIKANA:\n"
+    f"📊 PÄIVÄN PÖRSSISÄHKÖ HINNAT:\n\n"
+
+    f"KAIKKI TUNTIHINNAT SUOMEN AIKANA:\n"
     f"{koko_paivan_hinnat_str}\n\n"
     f"-----------------------------------------\n"
     f"Päivän keskihinta (sis. ALV): {keskihinta} snt/kWh\n\n"
     f"🟢 Halvinta on klo {halvin_tunti['Aika']} ({halvin_tunti['Hinta']} snt/kWh)\n"
     f"🔴 Kalleinta on klo {kallein_tunti['Aika']} ({kallein_tunti['Hinta']} snt/kWh)\n\n"
     f"🧺 Pyykinpesuvinkki:\n"
-    f"Parhaat ajat kodinkoneiden käynnistämiseen tänään alkavat klo: {parhaat_ajat_str}"
+    f"Parhaat ajat kodinkoneiden käynnistämiseen tänään alkavat klo: {parhaat_ajat_str}\n\n\n\n\n"
+
+    f"* Hinnat sisältävät arvonlisäveron (25,5 %). Hintoihin lisätään oman sähkösopimuksesi marginaali (tyypillisesti n. 0,4–0,8 snt/kWh)."
   )
 
   return raportti
