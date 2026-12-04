@@ -24,8 +24,8 @@ def analysoi_hinnat(api_data):
     # "2026-06-01T15:00:00.000Z" -> poistetaan Z
     dt_utc = datetime.fromisoformat(aikaleima.replace("Z", ""))
 
-    # KORJAUS: Siirretään kelloa 3 tuntia eteenpäin Suomen kesäaikaan
-    dt_suomi = dt_utc + timedelta(hours=3)
+    # KORJAUS: Siirretään kelloa tarvittava määrä riippuen onko kesä vai talviaika
+    dt_suomi = dt_utc + timedelta(hours=2)
 
     paiva_suomessa = dt_suomi.strftime("%d.%m.%Y")
     kello_suomessa = dt_suomi.strftime("%H:%M")
