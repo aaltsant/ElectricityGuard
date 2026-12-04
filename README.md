@@ -19,8 +19,11 @@ An automated Python tool that fetches daily Finnish spot electricity prices (Nor
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/ElectricityGuard.git
+git clone https://github.com/aaltsant/ElectricityGuard.git
 cd ElectricityGuard
+```
+
+### 2. Set up a virtual environment and install dependencies
 
 python -m venv .venv
 
