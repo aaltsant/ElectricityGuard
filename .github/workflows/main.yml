@@ -1,0 +1,50 @@
+name: Daily Electricity Price Digest
+
+on:
+  schedule:
+    # Ajaa skriptin joka aamu klo 05:30 Suomen aikaa
+    - cron: '30 5 * * *'
+      timezone: 'Europe/Helsinki'
+  # Mahdollistaa manuaalisen testiajon suoraan GitHubin selaimesta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-digest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create config files from secrets
+        working-directory: guard
+        env:
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          RECIPIENT_EMAILS: ${{ secrets.RECIPIENT_EMAILS }}
+        run: |
+          cat <<EOF > .env
+          EMAIL_HOST=$EMAIL_HOST
+          EMAIL_PORT=$EMAIL_PORT
+          EMAIL_USER=$EMAIL_USER
+          EMAIL_PASSWORD=$EMAIL_PASSWORD
+          EOF
+          printf "%s\n" "$RECIPIENT_EMAILS" > emails.txt
+
+      - name: Run ElectricityGuard
+        working-directory: guard
+        run: python main.py
