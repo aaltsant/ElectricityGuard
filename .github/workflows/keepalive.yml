@@ -1,0 +1,24 @@
+name: Keep GitHub Actions Alive
+
+on:
+  schedule:
+    # Ajaa kerran kuukaudessa (joka kuun 1. päivä klo 12:00 UTC)
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create empty commit to keep workflows active
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keep scheduled workflows active"
+          git push
