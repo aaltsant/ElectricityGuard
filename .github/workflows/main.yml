@@ -2,9 +2,8 @@ name: Daily Electricity Price Digest
 
 on:
   schedule:
-    # Ajaa skriptin joka aamu klo 05:30 Suomen aikaa
-    - cron: '30 5 * * *'
-      timezone: 'Europe/Helsinki'
+    # Ajaa skriptin joka aamu klo 05:30 talvella ja 6.30 kesällä.
+    - cron: '30 3 * * *'
   # Mahdollistaa manuaalisen testiajon suoraan GitHubin selaimesta
   workflow_dispatch:
 
